@@ -145,6 +145,7 @@ const invitationSchema = new Schema(
       nickname: { type: String, default: "" },
       childOrder: { type: Number, default: null, min: 1, validate: Number.isInteger },
       parentsName: { type: String, default: "" },
+      coHostNames: { type: [String], default: [] },
       photoUrl: { type: String, default: "" }
     },
     bride: {
@@ -152,6 +153,7 @@ const invitationSchema = new Schema(
       nickname: { type: String, default: "" },
       childOrder: { type: Number, default: null, min: 1, validate: Number.isInteger },
       parentsName: { type: String, default: "" },
+      coHostNames: { type: [String], default: [] },
       photoUrl: { type: String, default: "" }
     },
     events: {

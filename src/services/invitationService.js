@@ -371,6 +371,7 @@ function normalizeCouple(couple = {}) {
     fullName: couple.fullName || "",
     nickname: cleanText(couple.nickname),
     childOrder: normalizeChildOrder(couple.childOrder),
+    coHostNames: normalizeCoHostNames(couple.coHostNames),
     parentsName: couple.parentsName || "",
     photoUrl: couple.photoUrl || ""
   };
@@ -381,9 +382,18 @@ function mergeCouple(current = {}, next = {}) {
     fullName: next.fullName !== undefined ? next.fullName : current.fullName || "",
     nickname: next.nickname !== undefined ? cleanText(next.nickname) : current.nickname || "",
     childOrder: next.childOrder !== undefined ? normalizeChildOrder(next.childOrder) : current.childOrder ?? null,
+    coHostNames: next.coHostNames === undefined ? current.coHostNames || [] : normalizeCoHostNames(next.coHostNames),
     parentsName: next.parentsName !== undefined ? next.parentsName : current.parentsName || "",
     photoUrl: current.photoUrl || ""
   };
+}
+
+function normalizeCoHostNames(names = []) {
+  if (!Array.isArray(names) || names.some((name) => typeof name !== "string")) {
+    throw new AppError(400, "Nama yang turut mengundang harus berupa daftar teks.");
+  }
+
+  return names.map((name) => name.trim()).filter(Boolean);
 }
 
 function normalizeChildOrder(value) {

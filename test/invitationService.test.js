@@ -4,7 +4,7 @@ import test from "node:test";
 import mongoose from "mongoose";
 
 import Invitation from "../src/models/Invitation.js";
-import { createDraftInvitation, listMemberInvitations, toPublicInvitation } from "../src/services/invitationService.js";
+import { createDraftInvitation, listMemberInvitations, toPublicInvitation, updateMemberInvitation } from "../src/services/invitationService.js";
 
 test("stores each partner's child order and includes it in preview data", async (t) => {
   let createdPayload;
@@ -28,6 +28,39 @@ test("stores each partner's child order and includes it in preview data", async 
   await assert.rejects(
     () => createDraftInvitation(member, { groom: { childOrder: 1.5 } }),
     /Urutan anak wajib berupa angka bulat minimal 1/
+  );
+});
+
+test("saves co-hosts by side and preserves them when an older client edits the couple", async (t) => {
+  const member = { _id: new mongoose.Types.ObjectId(), username: "member" };
+  let invitation;
+  t.mock.method(Invitation, "countDocuments", async () => 0);
+  t.mock.method(Invitation, "exists", async () => false);
+  t.mock.method(Invitation, "create", async (payload) => {
+    invitation = new Invitation(payload);
+    return invitation;
+  });
+
+  const result = await createDraftInvitation(member, {
+    bride: { coHostNames: [" Ibu Ani ", "", "Bapak Ali"] },
+    groom: { coHostNames: ["Bapak Amir"] }
+  });
+  assert.deepEqual(result.bride.coHostNames, ["Ibu Ani", "Bapak Ali"]);
+  assert.deepEqual(result.groom.coHostNames, ["Bapak Amir"]);
+
+  t.mock.method(Invitation, "findOne", () => ({ select: async () => invitation }));
+  t.mock.method(Invitation.collection, "findOne", async () => ({ hostAccessToken: "test-token" }));
+  t.mock.method(invitation, "save", async () => invitation);
+
+  const updated = await updateMemberInvitation(member, invitation._id, {
+    bride: { nickname: "Ayu" },
+    groom: { coHostNames: [] }
+  });
+  assert.deepEqual(updated.bride.coHostNames, result.bride.coHostNames);
+  assert.deepEqual(toPublicInvitation(invitation).groom.coHostNames, []);
+  await assert.rejects(
+    () => updateMemberInvitation(member, invitation._id, { bride: { coHostNames: [42] } }),
+    /daftar teks/
   );
 });
 
